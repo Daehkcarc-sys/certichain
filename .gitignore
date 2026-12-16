@@ -1,0 +1,6 @@
+# Build outputs and caches not covered by the per-folder .gitignore files
+.kotlin/
+*.apk
+*.aab
+.DS_Store
+.vscode/

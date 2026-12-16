@@ -1,0 +1,5 @@
+# Keep LF in the repo whatever the OS (the team works on Windows)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary

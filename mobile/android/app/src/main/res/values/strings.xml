@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes par défaut (français). La version anglaise est dans values-en/strings.xml :
+     Android choisit automatiquement selon la langue du téléphone (Chapitre 2, ressources alternatives). -->
+<resources>
+    <string name="app_name">CertiChain</string>
+    <string name="share_with">Partager la preuve avec…</string>
+    <string name="history_title">Historique des vérifications</string>
+    <string name="history_hint">Touchez une vérification pour la rouvrir dans l\'application. Appui long pour la supprimer.</string>
+    <string name="history_empty">Aucune vérification pour l\'instant.\nScannez un QR code pour commencer.</string>
+    <string name="history_opened">Écran ouvert %1$d fois (SharedPreferences)</string>
+    <string name="history_export">Exporter</string>
+    <string name="history_clear">Tout effacer</string>
+    <string name="history_clear_confirm">Supprimer tout l\'historique enregistré sur ce téléphone ?</string>
+    <string name="history_delete_one">Supprimer cette vérification ?</string>
+    <string name="history_exported">Enregistré dans %1$s (%2$d octets)</string>
+    <string name="verdict_authentic">Authentique</string>
+    <string name="verdict_revoked">Révoqué</string>
+    <string name="verdict_tampered">Falsifié</string>
+    <string name="verdict_suspended">Émetteur suspendu</string>
+    <string name="verdict_not_found">Introuvable</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version %1$s · Android %2$s</string>
+    <string name="about_body">Vérification de diplômes sur la blockchain, avec QR code et analyse IA des compétences.</string>
+    <string name="about_team">Équipe : Amine Essid, Maryem Jawedi, Lina Mansour\nENSI · Développement Mobile</string>
+    <string name="about_server">Serveur : %1$s</string>
+    <string name="about_contact">Écrire à l\'équipe</string>
+    <string name="about_course">Cycle de vie d\'une Activity (doc Android)</string>
+    <string name="about_course_url" translatable="false">https://developer.android.com/guide/components/activities/activity-lifecycle</string>
+    <string name="about_mail_subject">CertiChain</string>
+    <string name="about_no_app">Aucune application ne peut ouvrir ceci</string>
+</resources>

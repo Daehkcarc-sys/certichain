@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+certichain.db
+.pytest_cache/

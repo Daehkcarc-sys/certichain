@@ -35,7 +35,7 @@ class User(SQLModel, table=True):
 
 class Diploma(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    public_id: str = Field(index=True, unique=True)  # CC-2026-ENSI-0001
+    public_id: str = Field(index=True, unique=True)  # CC-2027-ENSI-0001
     university_id: int = Field(foreign_key="university.id")
     student_id: Optional[int] = Field(default=None, foreign_key="user.id")
     student_name: str

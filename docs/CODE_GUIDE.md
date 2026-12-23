@@ -143,7 +143,7 @@ Why custom errors instead of `require(cond, "message")`: a custom error is encod
 - **Privacy / GDPR:** a public blockchain is readable by everyone forever. Names, grades and e-mails stay in the backend database; the chain only proves "this exact document was issued by this university at this time and is (not) revoked".
 - **Cost:** storage on chain is expensive; a `bytes32` is one storage slot.
 - **Integrity:** SHA-256 has the avalanche effect: changing one character of the document gives a completely different hash, so any change is detected.
-- **The salt** (random 16 bytes in the document, `hashing.py: new_salt`) prevents a dictionary attack: without it, anyone knowing "Amine Essid, ENSI, 2026, Très Bien" could rebuild the document, compute the hash and find it on chain.
+- **The salt** (random 16 bytes in the document, `hashing.py: new_salt`) prevents a dictionary attack: without it, anyone knowing "Amine Essid, ENSI, 2027, Très Bien" could rebuild the document, compute the hash and find it on chain.
 
 ### 2.7 Why view calls cost no gas **[M2 Maryem]**
 
@@ -214,7 +214,7 @@ Tables (SQLModel classes with `table=True`):
 |---|---|---|
 | `University` | `code` (unique), `name`, `city`, `wallet_address`, `logo_color` | |
 | `User` | `email` (unique), `full_name`, `role`, `password_hash`, `university_id`, `company_name`, `headline`, `city`, `open_to_work` | `university_id → university.id` for university staff |
-| `Diploma` | `public_id` (e.g. `CC-2026-ENSI-0001`), `student_name`, `student_email`, `title`, `level`, `field`, `specialization`, `mention`, `gpa`, `graduation_date`, `courses` (JSON), `projects` (JSON), `salt`, `issued_at`, `document_hash`, `tx_hash`, `block_number`, `chain_network`, `revoked`, `revoke_reason`, `ai_analysis` (JSON cache) | `university_id → university.id`; `student_id → user.id` (nullable) |
+| `Diploma` | `public_id` (e.g. `CC-2027-ENSI-0001`, year = graduation year), `student_name`, `student_email`, `title`, `level`, `field`, `specialization`, `mention`, `gpa`, `graduation_date`, `courses` (JSON), `projects` (JSON), `salt`, `issued_at`, `document_hash`, `tx_hash`, `block_number`, `chain_network`, `revoked`, `revoke_reason`, `ai_analysis` (JSON cache) | `university_id → university.id`; `student_id → user.id` (nullable) |
 | `ShareLink` | `token` (unique), `label`, `expires_at`, `views`, `revoked` | `diploma_id → diploma.id` |
 | `VerificationLog` | `document_hash`, `verdict`, `method` (`qr`/`hash`/`document`), `verifier`, `created_at` | `diploma_id → diploma.id` (nullable: a `not_found` check has no diploma) |
 | `SimulatedChainRecord` | `document_hash`, `issuer`, `issued_at`, `revoked`, `revoke_reason`, `tx_hash`, `block_number` | stand-alone, used only by the simulated ledger |

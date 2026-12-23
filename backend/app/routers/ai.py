@@ -96,13 +96,13 @@ def examples(lang: str = "fr"):
     if lang == "en":
         return [
             "Find candidates with skills in artificial intelligence and cybersecurity",
-            "Mobile developers who know Flutter, graduated in 2026",
+            "Mobile developers who know Flutter, graduated in 2027",
             "Blockchain and web profiles from ENSI",
             "Data science graduates with very good grades",
         ]
     return [
         "Trouver les candidats ayant des compétences en intelligence artificielle et en cybersécurité",
-        "Développeurs mobiles Flutter diplômés en 2026",
+        "Développeurs mobiles Flutter diplômés en 2027",
         "Profils blockchain et développement web de l'ENSI",
         "Diplômés en science des données avec mention très bien",
     ]

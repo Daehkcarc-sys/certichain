@@ -66,3 +66,22 @@ def test_malformed_llm_answer_falls_back_to_rules(monkeypatch):
     assert r["summary"] == "ok" and r["jobTitles"] == []
     monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider(["not", "a", "dict"]))
     assert llm.analyze_diploma(_diploma(), UNI, "fr")["provider"] == "rules"
+
+
+def test_fallback_summary_is_not_cached(client, monkeypatch):  # client seeds the DB
+    """A timeout must not become the diploma's permanent summary."""
+    from sqlmodel import Session, select
+
+    from app.db import engine
+    from app.models import Diploma
+    from app.routers.ai import _summary
+
+    with Session(engine) as s:
+        d = s.exec(select(Diploma)).first()
+        d.ai_analysis = None
+        monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider(fail=True))
+        assert _summary(s, d, "en", refresh=False)["provider"] == "rules"
+        assert not (d.ai_analysis or {}).get("en")
+        monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider({"summary": "ok", "skills": []}))
+        assert _summary(s, d, "en", refresh=False)["provider"] == "fake-llama"
+        assert s.get(Diploma, d.id).ai_analysis["en"]["summary"] == "ok"

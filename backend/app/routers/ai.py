@@ -25,6 +25,8 @@ def _summary(session: Session, d: Diploma, lang: str, refresh: bool) -> dict:
         return cache[lang]
     uni = session.get(University, d.university_id)
     analysis = llm.analyze_diploma(d, uni, lang)
+    if analysis.get("fallbackReason"):  # LLM down or timed out: answer, but retry the LLM next time
+        return analysis
     d.ai_analysis = {**cache, lang: analysis}  # new dict so SQLAlchemy sees the change
     session.add(d)
     session.commit()

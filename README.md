@@ -103,6 +103,7 @@ flutter run                                                 # on the Android emu
   On Xiaomi / HyperOS, also turn on *Developer options → Install via USB* and accept the prompt on the phone within a few seconds. Check with `http://127.0.0.1:8000/api/health` in the phone's browser.
 - **Real phone on the same Wi-Fi instead:** Settings → server address → `http://<PC IP>:8000` (the script prints it). School Wi-Fi often blocks devices from reaching each other; the hotspot avoids that.
 - **Keep the project in a path without accents** (e.g. `C:\dev\certichain`): the Android build refuses non-ASCII paths such as `3eme année`.
+- **With Ollama** (`ollama pull llama3.2:3b`): the first AI summary of a diploma takes about 45 s on a laptop CPU, then it is cached. Open each summary you will show once before the demo.
 - **Without Ollama:** everything works; the AI falls back to a rule-based analyser and the app says so in Settings → System status.
 - **API documentation:** http://localhost:8000/docs
 
@@ -175,5 +176,5 @@ Patterns we followed, so the app doesn't look like a template dump:
 
 ## What was and wasn't run before hand-in
 
-- Ran: contract tests (17), backend tests (25, including one against a live Hardhat node), Flutter analyzer and tests (7), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
+- Ran: contract tests (17), backend tests (26, including one against a live Hardhat node), Flutter analyzer and tests (7), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
 - Not run: the live Ollama model (the rule-based fallback and the LLM parsing code are tested), and a Polygon Amoy deployment. Run `flutter run` on the emulator once before the defense.

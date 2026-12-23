@@ -344,7 +344,7 @@ The seeded scenarios:
 3. The answer is normalised: at most 15 skills, unknown category replaced through `to_category`, unknown level replaced by `intermediate`, at most 3 job titles and 3 highlights. An empty summary counts as a failure.
 4. On `LLMUnavailable`: fallback to `_rule_summary` (template sentences in FR or EN), job titles from `JOB_TITLES` for the top categories, highlights from the evidence, `provider = "rules"` and `fallbackReason`.
 
-`routers/ai.py: _summary` caches the result per language in `Diploma.ai_analysis` (a new dict is assigned so SQLAlchemy notices the change of the JSON column); `refresh=true` recomputes.
+`routers/ai.py: _summary` caches the result per language in `Diploma.ai_analysis` (a new dict is assigned so SQLAlchemy notices the change of the JSON column); `refresh=true` recomputes. A fallback answer (`fallbackReason` set, e.g. Ollama timed out) is returned but **not** cached, so the next call tries the LLM again. On a CPU the first `llama3.2:3b` answer takes about 45 s, so open each summary once before the demo: after that it is instant.
 
 `provider_status()` (for `/api/system/status`): for Ollama it calls `/api/tags` (3 s timeout) to list the installed models.
 
@@ -382,13 +382,13 @@ Note that `not_found` verifications have no `diploma_id`, so they are never coun
 
 `start-demo.ps1` always starts a fresh Hardhat node, deploys, seeds, then starts the API with `PUBLIC_BASE_URL` set to the PC's hotspot or Wi-Fi IP, so that the DB and the chain always match.
 
-### 3.14 Backend tests (25 pytest tests, `pytest -q`)
+### 3.14 Backend tests (26 pytest tests, `pytest -q`)
 
 `tests/conftest.py` sets `DATABASE_URL` to a temporary file, `CHAIN_MODE=mock`, `LLM_PROVIDER=rules` **before** importing the app, seeds once per session and provides a `TestClient`.
 
 - `test_hashing.py` (5): fingerprint is deterministic and independent of key order; one changed character changes more than 40 of the 64 hex digits; the salt changes the hash; canonical JSON is compact and keeps accents; `normalize_hash`.
 - `test_api.py` (12): login and roles (401/403); full issue → share → verify `authentic` → revoke → `revoked`, and the public HTML page; Omar is `tampered`; Mehdi is `revoked`; unknown hash is `not_found` and a bad hash is 422; forged document gives `changes == [{"field": "degree.gpa", "official": "16.90", "submitted": "19.50"}]`; expired link is 410; AI summary uses `rules`; natural-language search ranks Maryem and Lina in the top 2 and never returns Omar or Mehdi, students get 403; university filter "de l'ENSI"; chain down → 503 (not `not_found`); a diploma anchored on the real node is not judged by the fallback simulated ledger (503).
-- `test_llm.py` (5): with a fake provider: LLM answer used and normalised; fallback when the LLM is down; `null` lists treated as empty (LLM summary kept) and a non-object answer falls back to `rules` (no 500); query parsing without LLM (`data`, `ENSI`, 2026, 16); query parsing with LLM adds categories.
+- `test_llm.py` (6): with a fake provider: LLM answer used and normalised; fallback when the LLM is down; `null` lists treated as empty (LLM summary kept) and a non-object answer falls back to `rules` (no 500); query parsing without LLM (`data`, `ENSI`, 2026, 16); query parsing with LLM adds categories; a fallback summary is not cached but an LLM one is.
 - `test_insights.py` (2) **[M1 Maryem]**: 7 days returned, `total` + 1 after a hash verification, `byMethod.hash ≥ 1`; `days=0` → 422, student → 403.
 - `test_chain_integration.py` (1): runs against a real Hardhat node if one is running (skipped otherwise): issue, verify, `DiplomaAlreadyIssued`, `NotIssuer`, revoke.
 

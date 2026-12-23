@@ -344,7 +344,7 @@ The seeded scenarios:
 3. The answer is normalised: at most 15 skills, unknown category replaced through `to_category`, unknown level replaced by `intermediate`, at most 3 job titles and 3 highlights. An empty summary counts as a failure.
 4. On `LLMUnavailable`: fallback to `_rule_summary` (template sentences in FR or EN), job titles from `JOB_TITLES` for the top categories, highlights from the evidence, `provider = "rules"` and `fallbackReason`.
 
-`routers/ai.py: _summary` caches the result per language in `Diploma.ai_analysis` (a new dict is assigned so SQLAlchemy notices the change of the JSON column); `refresh=true` recomputes. A fallback answer (`fallbackReason` set, e.g. Ollama timed out) is returned but **not** cached, so the next call tries the LLM again. On a CPU the first `llama3.2:3b` answer takes about 45 s, so open each summary once before the demo: after that it is instant.
+`routers/ai.py: _summary` caches the result per language in `Diploma.ai_analysis` (a new dict is assigned so SQLAlchemy notices the change of the JSON column); `refresh=true` recomputes. A fallback answer (`fallbackReason` set, e.g. Ollama timed out) is returned but **not** cached, so the next call tries the LLM again. The first call after Ollama starts loads `llama3.2:3b` into memory (about 45 s on a laptop); after that a summary takes about 5 s, and a cached one is instant. So open one summary before the demo to warm the model up.
 
 `provider_status()` (for `/api/system/status`): for Ollama it calls `/api/tags` (3 s timeout) to list the installed models.
 

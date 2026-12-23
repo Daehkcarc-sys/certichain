@@ -52,7 +52,7 @@ The work is split in three. Each person owns their part: they know its code, run
 | Member | Part | What it does | Where it lives | Course chapters |
 |---|---|---|---|---|
 | **Amine Essid** | Core of the app | Smart contract, FastAPI backend (issuing, sharing, verification, AI summary and search), Flutter app (three roles, scanner, forgery lab), native verification history, demo scripts | everything not listed below | all |
-| **Maryem Jawedi** | Backend and blockchain | **M1 · Verification statistics**: `GET /api/university/insights?days=14` tells a university how often its diplomas are checked, per day, per verdict and per method, with its 5 most verified diplomas.<br>**M2 · Per-university counters on the chain**: `issuedBy`, `revokedBy` and the free `universityStats(address)` view function. | `backend/app/routers/insights.py`, `backend/tests/test_insights.py`<br>`blockchain/contracts/CertiChain.sol` (counters), `blockchain/test/UniversityStats.test.js` | REST API, smart contracts |
+| **Maryem Jawedi** | Backend and blockchain | **M1 · Verification statistics**: `GET /api/university/insights?days=14` tells a university how often its diplomas are checked, per day, per verdict and per method, with its 5 most verified diplomas. Shown in the app as the "Verifications (14 days)" card of the university dashboard.<br>**M2 · Per-university counters on the chain**: `issuedBy`, `revokedBy` and the free `universityStats(address)` view function. | `backend/app/routers/insights.py`, `backend/tests/test_insights.py`<br>`blockchain/contracts/CertiChain.sol` (counters), `blockchain/test/UniversityStats.test.js` | REST API, smart contracts |
 | **Lina Mansour** | Mobile and Android | **L1 · First-launch onboarding**: three pages shown once, the flag kept in SharedPreferences; verification links still open directly.<br>**L2 · Native About screen**: a Kotlin `Activity` opened by an explicit intent with the server address as an extra, two implicit intents (e-mail, browser), lifecycle logged, FR/EN resources. | `mobile/lib/features/onboarding/`, `prefs_service.dart`, `app.dart` (route)<br>`AboutActivity.kt`, `res/layout/activity_about.xml`, `AndroidManifest.xml`, `native_bridge.dart`, `settings_screen.dart` | preferences, Activity lifecycle, intents, resources |
 
 **Maryem and Lina, to get started:** clone the repo, run `setup.ps1` then `start-demo.ps1` (see below), and read your section of [`team/TEAM_TASKS.md`](team/TEAM_TASKS.md). It lists every file of your part, its "done when" checklist and the questions to prepare for the oral (why a `view` function costs no gas; explicit vs implicit intents; where Android stores the onboarding flag). Check your part with:
@@ -92,6 +92,15 @@ flutter run                                                 # on the Android emu
   adb install -r build\app\outputs\flutter-apk\app-release.apk   # phone plugged in by USB, USB debugging on
   ```
   Start the hotspot **before** `start-demo.ps1`, so the QR codes carry `192.168.137.1` too. Windows Firewall needs an inbound rule for TCP 8000 (one admin command: `New-NetFirewallRule -DisplayName 'CertiChain API 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Any`).
+- **Real phone over USB (works even when the PC's VPN or firewall drops traffic from the hotspot, e.g. Cloudflare WARP):** the phone reaches the PC through the cable, with no network at all.
+  ```powershell
+  $env:DEMO_IP = "127.0.0.1"; .\start-demo.ps1        # QR codes then carry 127.0.0.1, which the phone forwards to the PC
+  cd mobile
+  flutter build apk --release --dart-define=SERVER_URL=http://127.0.0.1:8000
+  adb install -r build\app\outputs\flutter-apk\app-release.apk
+  adb reverse tcp:8000 tcp:8000                          # redo it after every replug
+  ```
+  On Xiaomi / HyperOS, also turn on *Developer options → Install via USB* and accept the prompt on the phone within a few seconds. Check with `http://127.0.0.1:8000/api/health` in the phone's browser.
 - **Real phone on the same Wi-Fi instead:** Settings → server address → `http://<PC IP>:8000` (the script prints it). School Wi-Fi often blocks devices from reaching each other; the hotspot avoids that.
 - **Keep the project in a path without accents** (e.g. `C:\dev\certichain`): the Android build refuses non-ASCII paths such as `3eme année`.
 - **Without Ollama:** everything works; the AI falls back to a rule-based analyser and the app says so in Settings → System status.
@@ -113,6 +122,8 @@ cd mobile; flutter pub get; flutter run
 ```
 
 Tests: `cd blockchain; npx hardhat test` · `cd backend; .\.venv\Scripts\pytest -q` · `cd mobile; flutter test`
+
+**How the code works, file by file, with likely defense questions:** [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md).
 </details>
 
 <details>
@@ -164,5 +175,5 @@ Patterns we followed, so the app doesn't look like a template dump:
 
 ## What was and wasn't run before hand-in
 
-- Ran: contract tests, backend tests (including one against a live Hardhat node), Flutter analyzer and tests, a full web build of the app driven against the backend and chain (the screenshots above), and a Kotlin compile of the native Android files against the Android 15 framework.
-- Not run in our build environment: an Android APK build in Android Studio, the live Ollama model (the rule-based fallback and the LLM parsing code are tested), and a Polygon Amoy deployment. Run `flutter run` on the emulator once before the defense.
+- Ran: contract tests (17), backend tests (25, including one against a live Hardhat node), Flutter analyzer and tests (7), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
+- Not run: the live Ollama model (the rule-based fallback and the LLM parsing code are tested), and a Polygon Amoy deployment. Run `flutter run` on the emulator once before the defense.

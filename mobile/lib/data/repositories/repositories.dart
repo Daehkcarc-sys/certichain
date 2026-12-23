@@ -76,6 +76,10 @@ class UniversityRepository {
 
   Future<Map<String, dynamic>> stats() async => (await _api.get('/api/university/stats') as Map).cast<String, dynamic>();
 
+  /// Task M1 (Maryem): verifications per day, per verdict and per method.
+  Future<Map<String, dynamic>> insights({int days = 14}) async =>
+      (await _api.get('/api/university/insights', query: {'days': '$days'}) as Map).cast<String, dynamic>();
+
   Future<List<Diploma>> diplomas({String q = ''}) async =>
       ((await _api.get('/api/university/diplomas', query: q.isEmpty ? null : {'q': q})) as List)
           .cast<Map>()

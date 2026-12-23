@@ -243,7 +243,7 @@ def analyze_diploma(diploma: Any, university: Any, lang: str = "fr") -> dict:
         try:
             data = provider.chat_json(SYSTEM_ANALYSIS % ", ".join(tax.TAXONOMY), user)
             skills = []
-            for s in data.get("skills", [])[:15]:
+            for s in (data.get("skills") or [])[:15]:
                 if not isinstance(s, dict) or not s.get("name"):
                     continue
                 cat = s.get("category") if s.get("category") in tax.TAXONOMY else tax.to_category(str(s["name"]))
@@ -256,12 +256,12 @@ def analyze_diploma(diploma: Any, university: Any, lang: str = "fr") -> dict:
                 provider=provider.name,
                 summary=summary,
                 skills=skills or profile["skills"],
-                jobTitles=[str(j) for j in data.get("jobTitles", [])][:3],
-                highlights=[str(h) for h in data.get("highlights", [])][:3],
+                jobTitles=[str(j) for j in (data.get("jobTitles") or [])][:3],
+                highlights=[str(h) for h in (data.get("highlights") or [])][:3],
             )
             _decorate_skills(result, lang)
             return result
-        except LLMUnavailable as exc:
+        except (LLMUnavailable, TypeError, ValueError, AttributeError) as exc:  # down or malformed answer
             log.warning("LLM unavailable, using rule-based analysis: %s", exc)
             result["fallbackReason"] = str(exc)[:200]
 
@@ -290,7 +290,7 @@ def _decorate_skills(result: dict, lang: str) -> None:
 # ---------------------------------------------------------------------------
 SYSTEM_QUERY = """You turn a recruiter's request (French or English) into search criteria.
 Answer with ONE JSON object:
-{"skills": ["skill names asked for"], "categories": ["subset of: %s"], "universities": ["codes if named: ENSI, UNC, ISTS"], "minGrade": null or number out of 20, "graduationYear": null or year}"""
+{"skills": ["skill names asked for"], "categories": ["subset of: %s"], "universities": ["codes if named: ENSI, UNC, ISTS, ESSTHS"], "minGrade": null or number out of 20, "graduationYear": null or year}"""
 
 MENTION_WORDS = {
     "tres bien": 16, "very good": 16, "excellent": 16, "with honors": 15, "with honours": 15,
@@ -304,7 +304,7 @@ def parse_query(query: str) -> dict:
     criteria: dict = {
         "categories": list(detected.keys()),
         "keywords": [k for ks in detected.values() for k in ks],
-        "universities": [u for u in ("ENSI", "UNC", "ISTS") if re.search(rf"\b{u.lower()}\b", norm)],
+        "universities": [u for u in ("ENSI", "UNC", "ISTS", "ESSTHS") if re.search(rf"\b{u.lower()}\b", norm)],
         "minGrade": None,
         "graduationYear": None,
         "provider": "rules",
@@ -332,14 +332,14 @@ def parse_query(query: str) -> dict:
                 criteria["keywords"].append(str(s).lower())
             criteria["categories"] = sorted(cats, key=lambda c: criteria["categories"].index(c) if c in criteria["categories"] else 99)
             for u in data.get("universities", []) or []:
-                if str(u).upper() in ("ENSI", "UNC", "ISTS") and str(u).upper() not in criteria["universities"]:
+                if str(u).upper() in ("ENSI", "UNC", "ISTS", "ESSTHS") and str(u).upper() not in criteria["universities"]:
                     criteria["universities"].append(str(u).upper())
             if criteria["minGrade"] is None and isinstance(data.get("minGrade"), (int, float)):
                 criteria["minGrade"] = float(data["minGrade"])
             if criteria["graduationYear"] is None and isinstance(data.get("graduationYear"), int):
                 criteria["graduationYear"] = data["graduationYear"]
             criteria["provider"] = provider.name
-        except LLMUnavailable as exc:
+        except (LLMUnavailable, TypeError, ValueError, AttributeError) as exc:  # down or malformed answer
             log.info("Query parsing without LLM: %s", exc)
     return criteria
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from ..config import settings
@@ -66,6 +67,15 @@ def _diff(official: dict, submitted: dict, prefix: str = "") -> list[dict]:
     return changes
 
 
+def _chain_unreachable(lang: str) -> HTTPException:
+    """The node is down: we cannot tell authentic from fake, so say so instead of answering "not found"."""
+    return HTTPException(
+        503,
+        "Blockchain injoignable : vérification impossible pour le moment." if lang == "fr"
+        else "Blockchain unreachable: the diploma cannot be checked right now.",
+    )
+
+
 def verify_document_hash(
     session: Session,
     doc_hash: str,
@@ -98,24 +108,24 @@ def verify_document_hash(
         integrity_ok = True
 
     # 2) blockchain lookup (free read call)
+    # In auto mode a dead node silently switches to the (empty) simulated ledger: a diploma anchored
+    # on a real network must not be judged there.
+    if diploma is not None and ledger.network == "simulated" and diploma.chain_network not in ("", "simulated"):
+        raise _chain_unreachable(lang)
     try:
         record = ledger.verify(diploma.document_hash if (diploma and not integrity_ok) else doc_hash)
-        chain_error = ""
     except ChainError as exc:
-        record, chain_error = None, str(exc)
+        raise _chain_unreachable(lang) from exc
 
-    if record is not None:
-        if integrity_ok:
-            checks.append(_check("on_chain", record.exists, lang))
-        else:
-            checks.append(_check("on_chain", False, lang, "empreinte absente de la blockchain" if lang == "fr" else "this fingerprint is not on the blockchain"))
-        if record.exists:
-            checks.append(_check("issuer_accredited", record.issuer_active, lang, record.university_name))
-            checks.append(_check("not_revoked", not record.revoked, lang, record.revoke_reason))
+    if integrity_ok:
+        checks.append(_check("on_chain", record.exists, lang))
+    else:
+        checks.append(_check("on_chain", False, lang, "empreinte absente de la blockchain" if lang == "fr" else "this fingerprint is not on the blockchain"))
+    if record.exists:
+        checks.append(_check("issuer_accredited", record.issuer_active, lang, record.university_name))
+        checks.append(_check("not_revoked", not record.revoked, lang, record.revoke_reason))
 
-    if record is None:
-        verdict = "not_found"
-    elif not integrity_ok:
+    if not integrity_ok:
         verdict = "tampered"
     elif not record.exists:
         verdict = "not_found"
@@ -148,7 +158,6 @@ def verify_document_hash(
             "txHash": diploma.tx_hash if diploma else "",
             "blockNumber": diploma.block_number if diploma else 0,
             "explorerUrl": explorer,
-            "error": chain_error,
         },
         "verifiedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

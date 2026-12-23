@@ -25,6 +25,7 @@ UNIVERSITIES = [
     {"code": "ENSI", "name": "ENSI - Université de la Manouba", "city": "La Manouba", "color": "#1B3A6B", "email": "registrar@ensi.certichain.tn"},
     {"code": "UNC", "name": "Université Numérique de Carthage", "city": "Carthage", "color": "#7A2E3A", "email": "registrar@unc.certichain.tn"},
     {"code": "ISTS", "name": "Institut Supérieur des Technologies de Sousse", "city": "Sousse", "color": "#1F5E4A", "email": "registrar@ists.certichain.tn"},
+    {"code": "ESSTHS", "name": "ESSTHS - École Supérieure des Sciences et de la Technologie de Hammam Sousse", "city": "Hammam Sousse", "color": "#5B3A8C", "email": "registrar@essths.certichain.tn"},
 ]
 
 ING = "Diplôme National d'Ingénieur en Informatique"
@@ -39,12 +40,14 @@ STUDENTS = [
           courses=[("Développement mobile (Android, Flutter)", 18), ("Blockchain et smart contracts", 17.5), ("Génie logiciel et UML", 16),
                    ("Bases de données avancées", 15.5), ("Cloud computing et Docker", 15), ("Machine Learning", 14.5), ("Sécurité des réseaux", 13)],
           projects=["CertiChain : vérification de diplômes sur blockchain avec Flutter et FastAPI"])),
-    ("Maryem Jawedi", "maryem.jawedi", "Data & IA, intéressée par le traitement automatique du langage", "Ariana", "ENSI",
-     dict(title=ING, level="Ingénieur", field="Intelligence artificielle", specialization="Data science et IA", mention="Très Bien", gpa=16.9,
+    ("Maryem Jawedi", "maryem.jawedi", "Élève ingénieure en génie logiciel : IA générative, LLM, RAG et systèmes multi-agents", "Nabeul", "ENSI",
+     dict(title=ING, level="Ingénieur", field="Génie logiciel", specialization="IA générative et data", mention="Très Bien", gpa=16.9,
           graduation_date="2026-07-10",
-          courses=[("Machine Learning", 18.5), ("Deep Learning et réseaux de neurones", 18), ("Traitement automatique du langage (NLP)", 17),
-                   ("Statistique et analyse de données", 16.5), ("Big Data avec Spark", 15.5), ("Cryptographie appliquée", 15), ("Génie logiciel et UML", 14)],
-          projects=["Chatbot RH multilingue basé sur un LLM open source (Llama)"])),
+          courses=[("Deep Learning et réseaux de neurones", 18.5), ("Machine Learning", 18), ("Big Data (Hadoop, Spark, Hive)", 16.5),
+                   ("DevOps (Docker, Kubernetes, Jenkins)", 16.5), ("Business intelligence et Power BI", 16), ("Cloud computing", 16),
+                   ("Frameworks web (Spring Boot, Angular)", 15.5), ("Qualité logicielle et tests", 15)],
+          projects=["Assistant intelligent de détection de phishing (XGBoost, SHAP, LLM)",
+                    "Architecture multi-agents IA pour automatiser les appels clients (LLM, RAG, FastAPI)"])),
     ("Lina Mansour", "lina.mansour", "Ingénieure cybersécurité, CTF player", "Tunis", "ENSI",
      dict(title=ING, level="Ingénieur", field="Sécurité des systèmes d'information", specialization="Cybersécurité", mention="Bien", gpa=15.2,
           graduation_date="2026-07-10",
@@ -75,12 +78,6 @@ STUDENTS = [
           courses=[("Développement mobile Flutter", 18), ("Programmation Android (Kotlin)", 17), ("Bases de données (SQLite, Firebase)", 15.5),
                    ("Design UX/UI", 16), ("Génie logiciel et UML", 14.5)],
           projects=["Application mobile de covoiturage étudiant en Flutter"])),
-    ("Aziz Hammami", "aziz.hammami", "Chercheur en sécurité et blockchain", "Tunis", "ENSI",
-     dict(title=MASTER, level="Master", field="Sécurité informatique", specialization="Blockchain et cryptographie", mention="Bien", gpa=15.0,
-          graduation_date="2025-12-15",
-          courses=[("Cryptographie avancée", 17), ("Blockchain et smart contracts", 16.5), ("Sécurité des systèmes", 15), ("Machine Learning pour la cybersécurité", 15),
-                   ("Méthodologie de recherche", 13)],
-          projects=["Audit de sécurité de smart contracts Solidity"])),
     ("Ines Karray", "ines.karray", "Data analyst, Power BI", "Sfax", "UNC",
      dict(title=MASTER, level="Master", field="Science des données", specialization="Business intelligence", mention="Bien", gpa=14.8,
           graduation_date="2026-01-20",
@@ -141,12 +138,12 @@ def run(reset: bool = True) -> None:
             d = issue(s, unis[code], data)
             print(f"  {d.public_id}  {name:<24} hash {d.document_hash[:14]}...  block {d.block_number}")
 
-        # Amine also has an older licence, to show a wallet with several diplomas
+        # Amine's preparatory cycle (MP, ESSTHS 2022-2024): a wallet with several diplomas
         amine = s.exec(select(User).where(User.email == "amine.essid@ensi.certichain.tn")).first()
         if amine and len(s.exec(select(Diploma).where(Diploma.student_id == amine.id)).all()) == 1:
-            issue(s, unis["UNC"], DiplomaIn(
-                student_name="Amine Essid", student_email=amine.email, title="Diplôme de Cycle Préparatoire", level="Cycle préparatoire",
-                field="Mathématiques et physique", mention="Bien", gpa=14.2, graduation_date="2023-06-30",
+            issue(s, unis["ESSTHS"], DiplomaIn(
+                student_name="Amine Essid", student_email=amine.email, title="Cycle Préparatoire aux Études d'Ingénieur", level="Cycle préparatoire",
+                field="Mathématiques-Physique (MP)", mention="Bien", gpa=14.2, graduation_date="2024-06-30",
                 courses=[CourseIn(name="Algèbre", grade=14.5, credits=6), CourseIn(name="Analyse numérique", grade=14, credits=6),
                          CourseIn(name="Algorithmique et programmation Python", grade=16, credits=4)],
             ))
@@ -159,7 +156,7 @@ def run(reset: bool = True) -> None:
             s.add(mehdi)
             print(f"  {mehdi.public_id} revoked on chain")
 
-        # Scenario 2 - forged record: someone edits the database after issuing (Passable -> Très Bien)
+        # Scenario 2 - forged record: someone edits the database after issuing (Assez Bien 13.4 -> Très Bien 16.8)
         omar = s.exec(select(Diploma).where(Diploma.student_email == "omar.gharbi@unc.certichain.tn")).first()
         if omar and omar.mention != "Très Bien":
             omar.mention, omar.gpa = "Très Bien", 16.8

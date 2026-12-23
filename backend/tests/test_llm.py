@@ -57,3 +57,12 @@ def test_query_understanding_with_llm(monkeypatch):
     monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider({"skills": ["pentest", "deep learning"], "categories": []}))
     c = llm.parse_query("quelqu'un pour sécuriser nos modèles")
     assert set(c["categories"]) == {"cybersecurity", "ai"}
+
+
+def test_malformed_llm_answer_falls_back_to_rules(monkeypatch):
+    # small local models sometimes answer null for a list: that must not become a 500
+    monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider({"summary": "ok", "skills": None, "jobTitles": None}))
+    r = llm.analyze_diploma(_diploma(), UNI, "fr")
+    assert r["summary"] == "ok" and r["jobTitles"] == []
+    monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider(["not", "a", "dict"]))
+    assert llm.analyze_diploma(_diploma(), UNI, "fr")["provider"] == "rules"

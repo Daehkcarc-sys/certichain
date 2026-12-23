@@ -112,7 +112,7 @@ def test_natural_language_search(client):
     r = client.post("/api/ai/search", json={"query": q}, headers=ch).json()
     assert [s["key"] for s in r["criteria"]["skills"]] == ["ai", "cybersecurity"]
     names = [x["name"] for x in r["results"]]
-    assert names[0] == "Maryem Jawedi"
+    assert set(names[:2]) == {"Maryem Jawedi", "Lina Mansour"}  # the AI profile and the security profile lead
     assert "Omar Gharbi" not in names and "Mehdi Jlassi" not in names  # forged / revoked are never proposed
     assert client.post("/api/ai/search", json={"query": q}, headers=login(client, STUDENT)).status_code == 403
 
@@ -121,4 +121,37 @@ def test_search_filters_year_and_university(client):
     ch = login(client, COMPANY)
     r = client.post("/api/ai/search", json={"query": "Profils blockchain de l'ENSI"}, headers=ch).json()
     assert r["criteria"]["universities"] == ["ENSI"]
-    assert {x["name"] for x in r["results"]} == {"Amine Essid", "Aziz Hammami"}
+    assert {x["name"] for x in r["results"]} == {"Amine Essid"}
+
+
+def test_chain_down_is_not_reported_as_fake(client, monkeypatch):
+    from app.services.blockchain import ChainError, get_ledger
+
+    def down(*_):
+        raise ChainError("node unreachable")
+
+    monkeypatch.setattr(get_ledger(), "verify", down)
+    r = client.get("/api/verify/hash/0x" + "ab" * 32)
+    assert r.status_code == 503 and "injoignable" in r.json()["detail"]
+
+
+def test_fallback_ledger_does_not_judge_real_chain_diplomas(client):
+    from sqlmodel import Session, select
+
+    from app.db import engine
+    from app.models import Diploma
+
+    with Session(engine) as s:
+        d = s.exec(select(Diploma)).first()
+        h, network = d.document_hash, d.chain_network
+        d.chain_network = "localhost"  # pretend it was anchored on the real node, now down
+        s.add(d)
+        s.commit()
+    try:
+        assert client.get(f"/api/verify/hash/{h}").status_code == 503
+    finally:
+        with Session(engine) as s:
+            d = s.exec(select(Diploma).where(Diploma.document_hash == h)).first()
+            d.chain_network = network
+            s.add(d)
+            s.commit()

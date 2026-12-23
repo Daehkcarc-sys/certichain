@@ -37,7 +37,7 @@ TAXONOMY: dict[str, dict] = {
             "cybersecurite", "cybersecurity", "cyber security", "securite informatique", "securite des reseaux",
             "network security", "information security", "securite des systemes", "cryptographie", "cryptography",
             "pentest", "test d'intrusion", "penetration testing", "ethical hacking", "forensic", "soc",
-            "iso 27001", "securite", "security", "malware", "pki",
+            "iso 27001", "securite", "security", "malware", "phishing", "pki",
         ],
     },
     "blockchain": {

@@ -24,7 +24,7 @@ Write-Host "1/4 Starting a fresh local blockchain (Hardhat node)..." -Foreground
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\blockchain'; npx hardhat node --hostname 0.0.0.0"
 do { Start-Sleep -Seconds 2 } until (Test-NetConnection 127.0.0.1 -Port 8545 -InformationLevel Quiet -WarningAction SilentlyContinue)
 
-Write-Host "2/4 Deploying CertiChain.sol and accrediting 3 universities..." -ForegroundColor Cyan
+Write-Host "2/4 Deploying CertiChain.sol and accrediting the universities..." -ForegroundColor Cyan
 Set-Location "$root\blockchain"
 npx hardhat run scripts/deploy.js --network localhost
 

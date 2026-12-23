@@ -14,6 +14,7 @@ class UniversityViewModel extends ChangeNotifier {
   UniversityViewModel(this._repo);
   final UniversityRepository _repo;
   Map<String, dynamic>? stats;
+  Map<String, dynamic>? insights; // task M1, optional: the dashboard works without it
   List<Diploma> diplomas = [];
   bool loading = true;
   Object? error;
@@ -29,6 +30,11 @@ class UniversityViewModel extends ChangeNotifier {
       diplomas = results[1] as List<Diploma>;
     } catch (e) {
       error = e;
+    }
+    try {
+      insights = await _repo.insights();
+    } catch (_) {
+      insights = null;
     }
     loading = false;
     notifyListeners();
@@ -96,6 +102,10 @@ class _UniversityView extends StatelessWidget {
                 _Stat(label: context.t('uni.verifications'), value: '${vm.stats!['verifications']}', icon: Icons.fact_check_outlined, color: AppColors.mint),
               ]),
               _ChainStrip(chain: (vm.stats!['chain'] as Map).cast<String, dynamic>()),
+              if (vm.insights != null) ...[
+                SectionTitle(context.t('uni.insights')),
+                _InsightsCard(data: vm.insights!),
+              ],
               if ((vm.stats!['recentVerifications'] as List).isNotEmpty) ...[
                 SectionTitle(context.t('company.recent')),
                 PaperCard(
@@ -192,4 +202,60 @@ class _ChainStrip extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Task M1 (Maryem): last 14 days of verifications from GET /api/university/insights.
+/// One bar per day (green = authentic, red = a problem was found), then the split by method.
+class _InsightsCard extends StatelessWidget {
+  const _InsightsCard({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = (data['days'] as List).cast<Map>();
+    final byMethod = (data['byMethod'] as Map).cast<String, dynamic>();
+    final peak = days.fold<int>(1, (m, d) => (d['total'] as int) > m ? d['total'] as int : m);
+    return PaperCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text('${data['total']}', style: AppTheme.display(26)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(context.t('uni.insightsSub'), style: const TextStyle(color: AppColors.slate, fontSize: 12.5))),
+        ]),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 72,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final d in days)
+              Expanded(
+                child: Tooltip(
+                  message: '${d['date']} : ${d['total']}',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      _bar((d['total'] as int) - (d['authentic'] as int), peak, AppColors.crimson),
+                      _bar(d['authentic'] as int, peak, AppColors.mint),
+                      if (d['total'] == 0) Container(height: 2, color: AppColors.line),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final m in const ['qr', 'hash', 'document'])
+            Pill('${context.t('uni.method.$m')} · ${byMethod[m] ?? 0}', color: AppColors.inkSoft),
+        ]),
+      ]),
+    );
+  }
+
+  static Widget _bar(int count, int peak, Color color) => count <= 0
+      ? const SizedBox.shrink()
+      : Container(
+          height: 64 * count / peak,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        );
 }

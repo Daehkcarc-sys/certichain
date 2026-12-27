@@ -128,6 +128,15 @@ class NodeLedger:
             raise ChainError(_readable_error(exc)) from exc
         return ChainRecord(*r)
 
+    def university_stats(self, university_code: str) -> dict:
+        """Tâche M2 : compteurs lus dans le contrat (fonction view, donc sans gas)."""
+        wallet = self.wallet_for(university_code)
+        try:
+            _name, active, issued, revoked = self.contract.functions.universityStats(wallet).call()
+        except Exception as exc:
+            raise ChainError(_readable_error(exc)) from exc
+        return {"active": active, "issued": issued, "revoked": revoked}
+
     def status(self) -> dict:
         return {
             "mode": "node",
@@ -193,6 +202,14 @@ class SimulatedLedger:
             code = rec.issuer.removeprefix("sim:")
             uni = s.exec(select(University).where(University.code == code)).first()
             return ChainRecord(True, rec.revoked, rec.issuer, uni.name if uni else code, True, rec.issued_at, rec.revoke_reason)
+
+    def university_stats(self, university_code: str) -> dict:
+        """Mêmes compteurs que le contrat, calculés dans la table simulée."""
+        with Session(engine) as s:
+            rows = s.exec(
+                select(SimulatedChainRecord).where(SimulatedChainRecord.issuer == self.wallet_for(university_code))
+            ).all()
+        return {"active": True, "issued": len(rows), "revoked": sum(1 for r in rows if r.revoked)}
 
     def status(self) -> dict:
         with Session(engine) as s:

@@ -4,6 +4,8 @@ GET /api/university/insights?days=14
   - days        : une entrée par jour (date, total et nombre par verdict)
   - byMethod    : combien de vérifications par QR, par empreinte, par document
   - topDiplomas : les 5 diplômes les plus vérifiés
+  - onChain     : diplômes émis / révoqués selon le smart contract (tâche M2),
+                  ou null si la blockchain est injoignable
 """
 from collections import Counter
 from datetime import datetime, time, timedelta, timezone
@@ -13,11 +15,20 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import Diploma, User, VerificationLog
+from ..services.blockchain import ChainError, get_ledger
 from .university import _uni, uni_only
 
 router = APIRouter(prefix="/api/university", tags=["university"])
 
 VERDICTS = ("authentic", "tampered", "revoked", "not_found", "issuer_suspended")
+
+
+def _on_chain(code: str) -> dict | None:
+    """Les statistiques SQL restent utiles même si le nœud est arrêté : on ne renvoie pas d'erreur."""
+    try:
+        return get_ledger().university_stats(code)
+    except ChainError:
+        return None
 
 
 @router.get("/insights")
@@ -58,4 +69,5 @@ def insights(
         "topDiplomas": [
             {"publicId": diplomas[i].public_id, "student": diplomas[i].student_name, "count": n} for i, n in top
         ],
+        "onChain": _on_chain(uni.code),
     }

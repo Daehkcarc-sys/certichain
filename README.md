@@ -5,6 +5,8 @@
 
 A university issues a diploma, its SHA-256 fingerprint is written on a blockchain, the student shares it with a QR code, and a company checks it in one second. A free language model reads the transcript, sums up the skills, and lets recruiters search verified profiles in plain words.
 
+**▶ Vidéo de démonstration (3 min) / demo video:** [`docs/demo/certichain-demo.mp4`](docs/demo/certichain-demo.mp4)
+
 | Student wallet | Share by QR | Company check | Forged copy caught | Smart search |
 |---|---|---|---|---|
 | ![](docs/screenshots/02_student_wallet_en.png) | ![](docs/screenshots/04_share_qr_en.png) | ![](docs/screenshots/05_verify_authentic_en.png) | ![](docs/screenshots/13_forge_result_en.png) | ![](docs/screenshots/09_search_en.png) |

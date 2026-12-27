@@ -40,8 +40,8 @@ flowchart LR
 
 | Folder | What's inside | Tests |
 |---|---|---|
-| `blockchain/` | Solidity 0.8.28 contract: ministry accredits universities, universities issue / batch-issue / revoke, anyone verifies for free, per-university counters. Hardhat 2, deploy script. | 17 Mocha tests |
-| `backend/` | FastAPI + SQLModel: auth by role, issuing and anchoring, share links and QR codes, verification, verification statistics, AI summary, natural-language candidate search, demo seed. | 26 pytest tests (one runs against a real node) |
+| `blockchain/` | Solidity 0.8.28 contract: ministry accredits universities, universities issue / batch-issue / revoke, anyone verifies for free, per-university counters. Hardhat 2, deploy script. | 18 Mocha tests |
+| `backend/` | FastAPI + SQLModel: auth by role, issuing and anchoring, share links and QR codes, verification, verification statistics, AI summary, natural-language candidate search, demo seed. | 28 pytest tests (one runs against a real node) |
 | `mobile/` | Flutter 3.50 app (MVVM, provider, go_router), first-launch onboarding, QR scanner, forgery lab, offline wallet, FR/EN. Android-native Kotlin screens (history, About) and intents for the course chapters. | 15 Flutter tests, `flutter analyze` clean |
 | `team/` | Task sheets for Maryem and Lina (`TEAM_TASKS.md`): goal, files, "done when" checklist, what to explain at the oral. | |
 
@@ -54,7 +54,7 @@ The work is split in three. Each person owns their part: they know its code, run
 | Member | Part | What it does | Where it lives | Course chapters |
 |---|---|---|---|---|
 | **Amine Essid** | Core of the app | Smart contract, FastAPI backend (issuing, sharing, verification, AI summary and search), Flutter app (three roles, scanner, forgery lab), native verification history, demo scripts | everything not listed below | all |
-| **Maryem Jawedi** | Backend and blockchain | **M1 · Verification statistics**: `GET /api/university/insights?days=14` tells a university how often its diplomas are checked, per day, per verdict and per method, with its 5 most verified diplomas. Shown in the app as the "Verifications (14 days)" card of the university dashboard.<br>**M2 · Per-university counters on the chain**: `issuedBy`, `revokedBy` and the free `universityStats(address)` view function. | `backend/app/routers/insights.py`, `backend/tests/test_insights.py`<br>`blockchain/contracts/CertiChain.sol` (counters), `blockchain/test/UniversityStats.test.js` | REST API, smart contracts |
+| **Maryem Jawedi** | Backend and blockchain | **M1 · Verification statistics**: `GET /api/university/insights?days=14` tells a university how often its diplomas are checked, per day, per verdict and per method, with its 5 most verified diplomas, plus the issued / revoked counters read from the contract (`onChain`). Shown in the app as the "Verifications (14 days)" card of the university dashboard.<br>**M2 · Per-university counters on the chain**: `issuedBy`, `revokedBy` and the free `universityStats(address)` view function. | `backend/app/routers/insights.py`, `backend/tests/test_insights.py`<br>`blockchain/contracts/CertiChain.sol` (counters), `blockchain/test/UniversityStats.test.js` | REST API, smart contracts |
 | **Lina Mansour** | Mobile and Android | **L1 · First-launch onboarding**: three pages shown once, the flag kept in SharedPreferences; verification links still open directly.<br>**L2 · Native About screen**: a Kotlin `Activity` opened by an explicit intent with the server address as an extra, two implicit intents (e-mail, browser), lifecycle logged, FR/EN resources. | `mobile/lib/features/onboarding/`, `prefs_service.dart`, `app.dart` (route)<br>`AboutActivity.kt`, `res/layout/activity_about.xml`, `AndroidManifest.xml`, `native_bridge.dart`, `settings_screen.dart` | preferences, Activity lifecycle, intents, resources |
 
 **Maryem and Lina, to get started:** clone the repo, run `setup.ps1` then `start-demo.ps1` (see below), and read your section of [`team/TEAM_TASKS.md`](team/TEAM_TASKS.md). It lists every file of your part, its "done when" checklist and the questions to prepare for the oral (why a `view` function costs no gas; explicit vs implicit intents; where Android stores the onboarding flag). Check your part with:
@@ -178,5 +178,5 @@ Patterns we followed, so the app doesn't look like a template dump:
 
 ## What was and wasn't run before hand-in
 
-- Ran: contract tests (17), backend tests (26, including one against a live Hardhat node), Flutter analyzer and tests (15), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
+- Ran: contract tests (18), backend tests (28, including one against a live Hardhat node), Flutter analyzer and tests (15), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
 - Not run: the live Ollama model (the rule-based fallback and the LLM parsing code are tested), and a Polygon Amoy deployment. Run `flutter run` on the emulator once before the defense.

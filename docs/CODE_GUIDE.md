@@ -160,13 +160,13 @@ Why the M2 counters are useful: `universityStats` gives in one free call what wo
 
 `hardhat.config.js`: Solidity `0.8.28` with the optimizer (200 runs); networks `localhost` (`http://127.0.0.1:8545`, the `npx hardhat node`) and `amoy` (Polygon testnet, `chainId 80002`, key from `DEPLOYER_PRIVATE_KEY` in `blockchain/.env`). `USE_LOCAL_SOLC=1` compiles with the npm `solc` package when the compiler download is blocked.
 
-### 2.9 Tests (17 Mocha tests, `npx hardhat test`)
+### 2.9 Tests (18 Mocha tests, `npx hardhat test`)
 
 They use `loadFixture` (the deployment is snapshotted and restored for each test, so tests are fast and independent).
 
 `test/CertiChain.test.js` (13): admin is the deployer; only the admin accredits (`NotAdmin`); duplicate or empty name rejected; `UniversityAdded` emitted; an accredited university issues and `verify` returns the right fields; a non-accredited address cannot issue; double issue and zero hash refused; batch of 3; a suspended university cannot issue and `issuerActive` becomes false; a modified document gives `exists == false`; only the issuer revokes, once, with the reason in the event; revoking an unknown hash fails; verification is a free static call.
 
-`test/UniversityStats.test.js` (4) **[M2 Maryem]**: starts at `["ENSI", true, 0, 0]`; `issueDiploma` + `issueBatch` of 2 gives `issued = 3` for ENSI and 1 for UNC; a revocation counts only for the issuer; unknown address → `UnknownUniversity`.
+`test/UniversityStats.test.js` (5) **[M2 Maryem]**: starts at `["ENSI", true, 0, 0]`; `issueDiploma` + `issueBatch` of 2 gives `issued = 3` for ENSI and 1 for UNC; a revocation counts only for the issuer; a suspended university keeps its counters; unknown address → `UnknownUniversity`.
 
 Note: the tests' `fingerprint` helper uses `JSON.stringify` (not the canonical form): in these tests any 32-byte value is enough, the canonical form matters only between backend and phone.
 
@@ -368,7 +368,8 @@ The seeded scenarios:
 2. `today` (UTC date) and `start = today - (days - 1)`; `per_day` is a dict with one empty `Counter` per day, so days without verifications still appear with zeros, oldest first.
 3. The `VerificationLog` rows for those diploma ids with `created_at >= start 00:00` are fetched (filter done in SQL); rows dated after today are ignored.
 4. Each log adds 1 to `per_day[date][verdict]`.
-5. Response: `from`, `to`, `total`, `days` (`{date, total, authentic, tampered, revoked, not_found, issuer_suspended}`), `byMethod` (`Counter` of `qr`/`hash`/`document`), `topDiplomas` (the 5 most verified, `Counter.most_common(5)`, with `publicId`, `student`, `count`).
+5. Response: `from`, `to`, `total`, `days` (`{date, total, authentic, tampered, revoked, not_found, issuer_suspended}`), `byMethod` (`Counter` of `qr`/`hash`/`document`), `topDiplomas` (the 5 most verified, `Counter.most_common(5)`, with `publicId`, `student`, `count`), `onChain` (`{active, issued, revoked}`).
+6. `onChain` comes from `get_ledger().university_stats(code)` (`services/blockchain.py`), which calls the contract's free `universityStats` view (M2). If that read fails it is `null` and the SQL statistics are still returned.
 
 Note that `not_found` verifications have no `diploma_id`, so they are never counted for a university.
 
@@ -382,14 +383,14 @@ Note that `not_found` verifications have no `diploma_id`, so they are never coun
 
 `start-demo.ps1` always starts a fresh Hardhat node, deploys, seeds, then starts the API with `PUBLIC_BASE_URL` set to the PC's hotspot or Wi-Fi IP, so that the DB and the chain always match.
 
-### 3.14 Backend tests (26 pytest tests, `pytest -q`)
+### 3.14 Backend tests (28 pytest tests, `pytest -q`)
 
 `tests/conftest.py` sets `DATABASE_URL` to a temporary file, `CHAIN_MODE=mock`, `LLM_PROVIDER=rules` **before** importing the app, seeds once per session and provides a `TestClient`.
 
 - `test_hashing.py` (5): fingerprint is deterministic and independent of key order; one changed character changes more than 40 of the 64 hex digits; the salt changes the hash; canonical JSON is compact and keeps accents; `normalize_hash`.
 - `test_api.py` (12): login and roles (401/403); full issue → share → verify `authentic` → revoke → `revoked`, and the public HTML page; Omar is `tampered`; Mehdi is `revoked`; unknown hash is `not_found` and a bad hash is 422; forged document gives `changes == [{"field": "degree.gpa", "official": "16.90", "submitted": "19.50"}]`; expired link is 410; AI summary uses `rules`; natural-language search ranks Maryem and Lina in the top 2 and never returns Omar or Mehdi, students get 403; university filter "de l'ENSI"; chain down → 503 (not `not_found`); a diploma anchored on the real node is not judged by the fallback simulated ledger (503).
 - `test_llm.py` (6): with a fake provider: LLM answer used and normalised; fallback when the LLM is down; `null` lists treated as empty (LLM summary kept) and a non-object answer falls back to `rules` (no 500); query parsing without LLM (`data`, `ENSI`, 2026, 16); query parsing with LLM adds categories; a fallback summary is not cached but an LLM one is.
-- `test_insights.py` (2) **[M1 Maryem]**: 7 days returned, `total` + 1 after a hash verification, `byMethod.hash ≥ 1`; `days=0` → 422, student → 403.
+- `test_insights.py` (4) **[M1 Maryem]**: 7 days returned, `total` + 1 after a hash verification, `byMethod.hash ≥ 1`; `days=0` → 422, student → 403; `onChain` follows an issue and a revocation; the route still answers (`onChain: null`) when the chain is down.
 - `test_chain_integration.py` (1): runs against a real Hardhat node if one is running (skipped otherwise): issue, verify, `DiplomaAlreadyIssued`, `NotIssuer`, revoke.
 
 ---
@@ -612,7 +613,7 @@ String fingerprint(Map<String, dynamic> document) =>
 
 22. **How does natural-language search work?** `parse_query` extracts categories, universities, year and minimum mention with rules (and merges the LLM's interpretation if available); diplomas are filtered; similarity is embeddings (Ollama) or TF-IDF cosine; score = 75% skill coverage (grounded in grades) + 25% text similarity; each result shows the courses that prove each skill. Only students who opted in (`open_to_work`) and diplomas re-verified on chain and intact are searchable.
 
-23. **[M1] What does `/api/university/insights` return and how?** One entry per day for the last `days` days (oldest first, empty days at 0) with counts per verdict, counts per method, the 5 most verified diplomas, total, from, to. It reads `VerificationLog` rows for the university's diplomas since the start date (filter in SQL), groups them with `Counter`s. `days` is validated 1 to 90 by `Query(ge=1, le=90)` (0 → 422), and `uni_only` rejects other roles (403). `not_found` checks are not counted, since they have no diploma.
+23. **[M1] What does `/api/university/insights` return and how?** One entry per day for the last `days` days (oldest first, empty days at 0) with counts per verdict, counts per method, the 5 most verified diplomas, total, from, to, and `onChain` (issued / revoked read from the contract). It reads `VerificationLog` rows for the university's diplomas since the start date (filter in SQL), groups them with `Counter`s. `days` is validated 1 to 90 by `Query(ge=1, le=90)` (0 → 422), and `uni_only` rejects other roles (403). `not_found` checks are not counted, since they have no diploma.
 
 24. **Why is `insights.py` a separate router with the same prefix? [M1]** To keep Maryem's task in its own file without touching `university.py`; it reuses `uni_only` and `_uni` from there and is registered in `main.py`. FastAPI merges routes with the same prefix.
 

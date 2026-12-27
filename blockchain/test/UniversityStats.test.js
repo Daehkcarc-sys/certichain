@@ -37,6 +37,15 @@ describe("CertiChain - university counters (task M2)", function () {
     expect((await c.universityStats(unc.address)).revoked).to.equal(0n);
   });
 
+  it("keeps the counters of a suspended university", async function () {
+    const { c, ensi } = await loadFixture(fixture);
+    await c.connect(ensi).issueDiploma(h("a"));
+    await c.setUniversityActive(ensi.address, false);
+    await expect(c.connect(ensi).issueDiploma(h("b"))).to.be.reverted;
+    const [, active, issued] = await c.universityStats(ensi.address);
+    expect([active, issued]).to.deep.equal([false, 1n]);
+  });
+
   it("rejects an unknown address", async function () {
     const { c, nobody } = await loadFixture(fixture);
     await expect(c.universityStats(nobody.address)).to.be.revertedWithCustomError(c, "UnknownUniversity");

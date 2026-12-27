@@ -25,6 +25,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _status = context.read<SystemRepository>().status());
   }
 
+  Future<void> _openAbout() async {
+    final native = context.read<NativeBridge>();
+    final prefs = context.read<PrefsService>();
+    final opened = await native.openAbout(prefs.serverUrl);
+    if (!mounted || opened) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.tr('settings.aboutError'))),
+    );
+  }
+
   Future<void> _openHistory() async {
     final picked = await context.read<NativeBridge>().openHistory(context.tr('settings.history'));
     if (!mounted || picked == null) return;
@@ -98,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (native.available) ...[
           const SizedBox(height: 12),
           PaperCard(
-            onTap: () => native.openAbout(context.read<PrefsService>().serverUrl),
+            onTap: _openAbout,
             child: Row(children: [
               const Icon(Icons.info_outline_rounded),
               const SizedBox(width: 12),

@@ -22,7 +22,13 @@ class PrefsService {
   Future<void> setServerUrl(String v) => _p.setString('server_url', v.trim().replaceAll(RegExp(r'/+$'), ''));
 
   bool get onboardingDone => _p.getBool('onboarding_done') ?? false;
-  Future<void> setOnboardingDone() => _p.setBool('onboarding_done', true);
+  Future<void> setOnboardingDone() async {
+    final saved = await _p.setBool('onboarding_done', true);
+    if (!saved) {
+      await _p.reload();
+      throw StateError('Unable to save onboarding_done');
+    }
+  }
 
   String get language => _p.getString('language') ?? 'fr';
   Future<void> setLanguage(String v) => _p.setString('language', v);

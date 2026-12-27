@@ -38,6 +38,8 @@ const Map<String, List<String>> _strings = {
   'onb.skip': ['Passer', 'Skip'],
   'onb.next': ['Suivant', 'Next'],
   'onb.start': ['Commencer', 'Get started'],
+  'onb.saveError': ['Impossible de sauvegarder. Réessayez.', 'Could not save. Please try again.'],
+  'settings.aboutError': ['Impossible d’ouvrir l’écran À propos.', 'Could not open the About screen.'],
   'app.tagline': ['Des diplômes impossibles à falsifier, vérifiables en une seconde.', 'Diplomas that cannot be forged, verified in one second.'],
   'common.retry': ['Réessayer', 'Retry'],
   'common.cancel': ['Annuler', 'Cancel'],

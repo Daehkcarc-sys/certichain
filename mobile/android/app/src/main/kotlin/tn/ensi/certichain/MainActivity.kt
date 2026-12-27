@@ -78,8 +78,9 @@ class MainActivity : FlutterActivity() {
             }
             "openHistory" -> openHistory(call.argument<String>("title") ?: getString(R.string.history_title), result)
             "openAbout" -> {
-                startActivity(Intent(this, AboutActivity::class.java).putExtra(AboutActivity.EXTRA_SERVER, call.argument<String>("server")))
-                result.success(true)
+                val intent = Intent(this, AboutActivity::class.java)
+                    .putExtra(AboutActivity.EXTRA_SERVER, call.argument<String>("server"))
+                result.success(start(intent))
             }
             else -> result.notImplemented()
         }

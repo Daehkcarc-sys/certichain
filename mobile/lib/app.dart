@@ -21,6 +21,23 @@ import 'features/university/issue_diploma_screen.dart';
 import 'features/university/university_diploma_screen.dart';
 import 'features/university/university_home_screen.dart';
 
+/// Ne bloque jamais un lien de verification, meme au premier lancement.
+String? onboardingRedirect({
+  required bool onboardingDone,
+  required String location,
+}) {
+  if (location.startsWith('/v/') || location.startsWith('/verify/')) {
+    return null;
+  }
+  if (!onboardingDone && location != '/onboarding') {
+    return '/onboarding';
+  }
+  if (onboardingDone && location == '/onboarding') {
+    return '/login';
+  }
+  return null;
+}
+
 class CertiChainApp extends StatefulWidget {
   const CertiChainApp({super.key});
   @override
@@ -41,9 +58,11 @@ class _CertiChainAppState extends State<CertiChainApp> {
         final loc = state.matchedLocation;
         // Tâche L1 : premier lancement -> écran d'accueil (sauf lien profond de vérification)
         final prefs = context.read<PrefsService>();
-        if (!prefs.onboardingDone && loc != '/onboarding' && !loc.startsWith('/v/') && !loc.startsWith('/verify')) {
-          return '/onboarding';
-        }
+        final onboarding = onboardingRedirect(
+          onboardingDone: prefs.onboardingDone,
+          location: loc,
+        );
+        if (onboarding != null) return onboarding;
         // Public pages: verification (deep link certichain://app/v/<token>), scanner, settings.
         final public = loc == '/onboarding' || loc == '/login' || loc == '/settings' || loc.startsWith('/v/') || loc.startsWith('/verify') || loc == '/scan';
         if (!session.loggedIn && !public) return '/login';

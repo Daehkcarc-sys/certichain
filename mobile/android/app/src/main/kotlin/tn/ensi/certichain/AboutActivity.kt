@@ -50,6 +50,7 @@ class AboutActivity : Activity() {
     override fun onResume() { super.onResume(); Log.d(TAG, "onResume") }
     override fun onPause() { super.onPause(); Log.d(TAG, "onPause") }
     override fun onStop() { super.onStop(); Log.d(TAG, "onStop") }
+    override fun onRestart() { super.onRestart(); Log.d(TAG, "onRestart") }
     override fun onDestroy() { Log.d(TAG, "onDestroy"); super.onDestroy() }
 
     override fun onNavigateUp(): Boolean { finish(); return true }

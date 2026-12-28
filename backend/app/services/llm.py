@@ -297,6 +297,9 @@ MENTION_WORDS = {
     "bien": 14, "good grades": 14, "assez bien": 12,
 }
 
+# A university suggested by the LLM is kept only if the query contains its code or one of these words
+UNIVERSITY_WORDS = {"ENSI": "manouba", "UNC": "carthage", "ISTS": "sousse", "ESSTHS": "hammam sousse"}
+
 
 def parse_query(query: str) -> dict:
     norm = tax.strip_accents(query)
@@ -304,7 +307,7 @@ def parse_query(query: str) -> dict:
     criteria: dict = {
         "categories": list(detected.keys()),
         "keywords": [k for ks in detected.values() for k in ks],
-        "universities": [u for u in ("ENSI", "UNC", "ISTS", "ESSTHS") if re.search(rf"\b{u.lower()}\b", norm)],
+        "universities": [u for u in UNIVERSITY_WORDS if re.search(rf"\b{u.lower()}\b", norm)],
         "minGrade": None,
         "graduationYear": None,
         "provider": "rules",
@@ -332,8 +335,10 @@ def parse_query(query: str) -> dict:
                 criteria["keywords"].append(str(s).lower())
             criteria["categories"] = sorted(cats, key=lambda c: criteria["categories"].index(c) if c in criteria["categories"] else 99)
             for u in data.get("universities", []) or []:
-                if str(u).upper() in ("ENSI", "UNC", "ISTS", "ESSTHS") and str(u).upper() not in criteria["universities"]:
-                    criteria["universities"].append(str(u).upper())
+                code = str(u).upper()
+                # small models also list universities nobody asked for, which would hide good candidates
+                if UNIVERSITY_WORDS.get(code, "\0") in norm and code not in criteria["universities"]:
+                    criteria["universities"].append(code)
             if criteria["minGrade"] is None and isinstance(data.get("minGrade"), (int, float)):
                 criteria["minGrade"] = float(data["minGrade"])
             if criteria["graduationYear"] is None and isinstance(data.get("graduationYear"), int):

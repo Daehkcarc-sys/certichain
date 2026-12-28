@@ -59,6 +59,13 @@ def test_query_understanding_with_llm(monkeypatch):
     assert set(c["categories"]) == {"cybersecurity", "ai"}
 
 
+def test_llm_cannot_invent_a_university_filter(monkeypatch):
+    monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider({"skills": [], "universities": ["ENSI", "UNC", "MIT", None]}))
+    assert llm.parse_query("master en business intelligence")["universities"] == []
+    assert llm.parse_query("data analyst de l'université de Carthage")["universities"] == ["UNC"]
+    assert llm.parse_query("data analyst de l'ENSI")["universities"] == ["ENSI"]
+
+
 def test_malformed_llm_answer_falls_back_to_rules(monkeypatch):
     # small local models sometimes answer null for a list: that must not become a 500
     monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider({"summary": "ok", "skills": None, "jobTitles": None}))

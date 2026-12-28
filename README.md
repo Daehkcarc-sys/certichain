@@ -41,7 +41,7 @@ flowchart LR
 | Folder | What's inside | Tests |
 |---|---|---|
 | `blockchain/` | Solidity 0.8.28 contract: ministry accredits universities, universities issue / batch-issue / revoke, anyone verifies for free, per-university counters. Hardhat 2, deploy script. | 18 Mocha tests |
-| `backend/` | FastAPI + SQLModel: auth by role, issuing and anchoring, share links and QR codes, verification, verification statistics, AI summary, natural-language candidate search, demo seed. | 28 pytest tests (one runs against a real node) |
+| `backend/` | FastAPI + SQLModel: auth by role, issuing and anchoring, share links and QR codes, verification, verification statistics, AI summary, natural-language candidate search, demo seed. | 29 pytest tests (one runs against a real node) |
 | `mobile/` | Flutter 3.50 app (MVVM, provider, go_router), first-launch onboarding, QR scanner, forgery lab, offline wallet, FR/EN. Android-native Kotlin screens (history, About) and intents for the course chapters. | 15 Flutter tests, `flutter analyze` clean |
 | `team/` | Task sheets for Maryem and Lina (`TEAM_TASKS.md`): goal, files, "done when" checklist, what to explain at the oral. | |
 
@@ -178,5 +178,5 @@ Patterns we followed, so the app doesn't look like a template dump:
 
 ## What was and wasn't run before hand-in
 
-- Ran: contract tests (18), backend tests (28, including one against a live Hardhat node), Flutter analyzer and tests (15), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
+- Ran: contract tests (18), backend tests (29, including one against a live Hardhat node), Flutter analyzer and tests (15), a release APK build installed and driven on a real Android phone over USB (the wallet, search and university screenshots come from it; the others from a web build against the same backend and chain), and a Kotlin compile of the native Android files.
 - Not run: the live Ollama model (the rule-based fallback and the LLM parsing code are tested), and a Polygon Amoy deployment. Run `flutter run` on the emulator once before the defense.
